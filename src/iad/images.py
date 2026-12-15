@@ -11,22 +11,37 @@ MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)   # ImageNet statistics
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 
-def load_rgb(path: str | Path, size: int = SIZE) -> np.ndarray:
-    """H x W x 3 float32 in [0, 1]."""
-    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
-    if bgr is None:
-        raise FileNotFoundError(path)
-    rgb = cv2.cvtColor(cv2.resize(bgr, (size, size), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+def _hw(size: int | tuple[int, int]) -> tuple[int, int]:
+    return (size, size) if isinstance(size, int) else (int(size[0]), int(size[1]))
+
+
+def _to_rgb(bgr: np.ndarray, size: int | tuple[int, int]) -> np.ndarray:
+    h, w = _hw(size)
+    rgb = cv2.cvtColor(cv2.resize(bgr, (w, h), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
     return rgb.astype(np.float32) / 255.0
 
 
-def decode_rgb(data: bytes, size: int = SIZE) -> np.ndarray:
+def load_rgb(path: str | Path, size: int | tuple[int, int] = SIZE) -> np.ndarray:
+    """H x W x 3 float32 in [0, 1]; size = side of a square, or (H, W)."""
+    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise FileNotFoundError(path)
+    return _to_rgb(bgr, size)
+
+
+def image_hw(path: str | Path) -> tuple[int, int]:
+    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise FileNotFoundError(path)
+    return bgr.shape[0], bgr.shape[1]
+
+
+def decode_rgb(data: bytes, size: int | tuple[int, int] = SIZE) -> np.ndarray:
     """Same as load_rgb, from encoded bytes (API uploads)."""
     bgr = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if bgr is None:
         raise ValueError("not an image")
-    rgb = cv2.cvtColor(cv2.resize(bgr, (size, size), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
-    return rgb.astype(np.float32) / 255.0
+    return _to_rgb(bgr, size)
 
 
 def load_mask(path: str | Path | None, size: int = SIZE) -> np.ndarray:

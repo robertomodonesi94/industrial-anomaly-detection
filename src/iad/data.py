@@ -48,6 +48,40 @@ def extract(root: Path) -> None:
         t.extractall(root, filter="data")      # "data" refuses absolute paths and links outside root
 
 
+class _Hashing:
+    """File-like wrapper that hashes everything read through it."""
+
+    def __init__(self, f):
+        self.f, self.h = f, hashlib.sha256()
+
+    def read(self, n: int = -1) -> bytes:
+        block = self.f.read(n)
+        self.h.update(block)
+        return block
+
+
+def fetch(root: Path, categories: list[str]) -> None:
+    """Stream the archive from URL and extract only split_csv and the given categories (no 1.9 GB file on disk).
+    The whole stream is hashed; on a mismatch the extracted files are removed and an error is raised."""
+    import shutil
+    import urllib.request
+    root.mkdir(parents=True, exist_ok=True)
+    keep = ("split_csv/", *(f"{c}/" for c in categories))
+    with urllib.request.urlopen(URL, timeout=60) as resp:
+        src = _Hashing(resp)
+        with tarfile.open(fileobj=src, mode="r|") as t:
+            for m in t:
+                name = m.name.removeprefix("./")
+                if name.startswith(keep):
+                    t.extract(m, root, filter="data")
+        while src.read(1 << 22):
+            pass
+    if src.h.hexdigest() != SHA256:
+        for c in ("split_csv", *categories):
+            shutil.rmtree(root / c, ignore_errors=True)
+        raise ValueError("the downloaded archive does not match the published checksum")
+
+
 def official_split(root: Path, category: str) -> dict[str, list[Sample]]:
     """train / test lists of one category, from split_csv/1cls.csv (paths are relative to root)."""
     out: dict[str, list[Sample]] = {"train": [], "test": []}

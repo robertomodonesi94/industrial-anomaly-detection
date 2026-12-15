@@ -72,3 +72,24 @@ def test_report_marks_the_exported_variant(tmp_path):
     assert "| pcb1 | 904 train images, 256 px | 0.900 → **0.900**" in md
     assert "904 images, 256 px (chosen)" in md and "300 images, 256 px |" in md
     assert "| pcb1 | INT8 | 0.900 | 1/10 / 2/10 | 50.0 (60.0) | 63.1 |" in md
+
+
+def test_three_zone_policy_on_val_and_test():
+    yv = [0, 0, 0, 1, 1, 1]
+    sv = [1.0, 2.0, 5.0, 4.0, 6.0, 7.0]           # one good part (5.0) scores above a defect (4.0)
+    ta, tr = metrics.three_zone_thresholds(yv, sv)
+    assert ta == 4.0 and 5.0 < tr < 5.001
+    val = metrics.three_zone(yv, sv, ta, tr)
+    assert val["missed_defects"] == 0 and val["good_rejected"] == 0
+    assert val["review_good"] == 1 and val["review_defects"] == 1
+    test = metrics.three_zone([0, 1, 1], [3.0, 3.5, 9.0], ta, tr)
+    assert test["missed_defects"] == 1 and test["good_accepted_auto"] == 1 and test["review_rate"] == 0
+    assert metrics.three_zone_thresholds([0, 1], [1.0, 3.0]) == (2.0, 2.0)   # separated: one threshold, no band
+
+
+def test_input_shape_keeps_aspect_and_multiples():
+    import pytest
+    pytest.importorskip("torch")              # CI installs only the inference extras
+    from iad.knn import input_shape
+    h, w = input_shape(1070, 1404, 672)
+    assert w == 672 and h % 56 == 0 and abs(h / w - 1070 / 1404) < 0.06
