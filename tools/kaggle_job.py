@@ -63,7 +63,10 @@ def push(args) -> None:
                 "machine_shape": "NvidiaTeslaT4", "dataset_sources": [], "competition_sources": [],
                 "kernel_sources": []}
         Path(d, "kernel-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-        subprocess.run(kaggle(args) + ["kernels", "push", "-p", d], check=True)
+        out = subprocess.run(kaggle(args) + ["kernels", "push", "-p", d], capture_output=True, text=True)
+    print(out.stdout + out.stderr, end="")
+    if out.returncode or "error" in (out.stdout + out.stderr).lower():     # the CLI can exit 0 on a refused push
+        raise SystemExit(f"push of {slug(args)} failed")
     print(f"pushed {slug(args)} at {commit[:7]}")
 
 
