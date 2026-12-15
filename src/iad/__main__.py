@@ -28,6 +28,8 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--out", default="results")
     d = sub.add_parser("demo", help="assemble the static Hugging Face Space (model runs in the browser)")
     d.add_argument("--out", default="build/space")
+    rp = sub.add_parser("report", help="print the README result tables from results/*.json")
+    rp.add_argument("--out", default="results")
     args = ap.parse_args(argv)
 
     if args.cmd == "extract":
@@ -47,6 +49,9 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "demo":
         from .demo_build import build
         print(build(args.root, args.out))
+    elif args.cmd == "report":
+        from .report import tables
+        print(tables(args.out), end="")
 
 
 if __name__ == "__main__":

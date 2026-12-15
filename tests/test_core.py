@@ -53,3 +53,22 @@ def test_baseline_finds_a_synthetic_defect():
     mask = np.zeros((64, 64), np.uint8)
     mask[20:30, 20:30] = 1
     assert metrics.pixel_auroc([mask], [amap]) > 0.9
+
+
+def test_report_marks_the_exported_variant(tmp_path):
+    import json
+
+    from iad.report import tables
+    test = {"image_auroc": 0.9, "pixel_auroc": 0.95, "missed_defects": 1, "defects": 10, "good_rejected": 2, "good": 10}
+    run = {"val": {"image_auroc": 0.8, "pixel_auroc": 0.9}, "test": test, "fit_seconds": 5, "predict_ms_per_image": 7}
+    (tmp_path / "pcb1-baseline.json").write_text(json.dumps(run))
+    for tag, n in (("", 300), ("-n904", 904)):
+        r = {**run, "params": {"n_train": n, "image_size": 256}}
+        (tmp_path / f"pcb1-patchcore{tag}.json").write_text(json.dumps(r))
+    fmt = {"test": test, "latency_ms": {"mean": 50.0, "p95": 60.0}, "size_mb": 63.1}
+    onnx = {"model": "pcb1-patchcore-n904", "threads": 4, "fp32": fmt, "int8": fmt}
+    (tmp_path / "pcb1-onnx.json").write_text(json.dumps(onnx))
+    md = tables(str(tmp_path))
+    assert "| pcb1 | 904 train images, 256 px | 0.900 → **0.900**" in md
+    assert "904 images, 256 px (chosen)" in md and "300 images, 256 px |" in md
+    assert "| pcb1 | INT8 | 0.900 | 1/10 / 2/10 | 50.0 (60.0) | 63.1 |" in md
