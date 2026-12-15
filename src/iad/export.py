@@ -62,10 +62,17 @@ def quantize_int8(fp32: str | Path, out: str | Path, calib: list[np.ndarray]) ->
         def get_next(self):
             return next(self.it, None)
 
+    import onnx
+
     pre = Path(out).with_suffix(".pre.onnx")
     quant_pre_process(str(fp32), str(pre), skip_symbolic_shape=True)
-    quantize_static(str(pre), str(out), Reader(calib), quant_format=QuantFormat.QDQ, op_types_to_quantize=["Conv"],
-                    activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8, per_channel=True)
+    # Only the backbone. The Gaussian blur of the anomaly map is a Conv too: calibrated on good images, its INT8 range
+    # would clip the map exactly where defects are (found on pcb1: every defect map capped at the same value).
+    backbone = [n.name for n in onnx.load(str(pre), load_external_data=False).graph.node
+                if n.op_type == "Conv" and "feature_extractor" in n.name]
+    quantize_static(str(pre), str(out), Reader(calib), quant_format=QuantFormat.QDQ, nodes_to_quantize=backbone,
+                    op_types_to_quantize=["Conv"], activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8,
+                    per_channel=True)
     pre.unlink(missing_ok=True)
     return Path(out)
 

@@ -26,6 +26,8 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--threads", type=int, default=0, help="onnxruntime threads (0 = all cores)")
     e.add_argument("--tag", default="", help="export the model saved by `run --tag TAG`")
     e.add_argument("--out", default="results")
+    d = sub.add_parser("demo", help="assemble the static Hugging Face Space (model runs in the browser)")
+    d.add_argument("--out", default="build/space")
     args = ap.parse_args(argv)
 
     if args.cmd == "extract":
@@ -42,6 +44,9 @@ def main(argv: list[str] | None = None) -> None:
         from .export import run as export_run
         for c in args.category:
             export_run(args.root, c, out_dir=args.out, threads=args.threads, tag=args.tag)
+    elif args.cmd == "demo":
+        from .demo_build import build
+        print(build(args.root, args.out))
 
 
 if __name__ == "__main__":

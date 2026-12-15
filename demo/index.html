@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual inspection with PatchCore</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Visual inspection with PatchCore</h1>
+  <p class="lead">Anomaly detection trained only on <b>good</b> parts of the
+    <a href="https://github.com/amazon-science/spot-diff">VisA</a> dataset. The ONNX INT8 model runs
+    <b>in your browser</b> (onnxruntime-web): the image never leaves your computer.
+    Code, protocol and results: <a href="https://github.com/robertomodonesi94/industrial-anomaly-detection">GitHub</a>.</p>
+
+  <section class="controls">
+    <label>Part type <select id="category"></select></label>
+    <label class="file">Your image <input type="file" id="file" accept="image/*"></label>
+  </section>
+
+  <section>
+    <h2>Examples from the test split</h2>
+    <div id="examples" class="examples"></div>
+  </section>
+
+  <section class="result">
+    <div class="panel"><h2>Image</h2><canvas id="input" width="256" height="256"></canvas></div>
+    <div class="panel"><h2>Heat map</h2><canvas id="heat" width="256" height="256"></canvas>
+      <div class="legend"><span>typical</span><span class="bar"></span><span>at or above threshold</span></div></div>
+    <div class="panel verdict-panel"><h2>Decision</h2><div id="verdict" class="verdict">—</div><p id="detail"></p>
+      <p id="status" class="status">Loading the model…</p></div>
+  </section>
+
+  <footer>VisA images © Amazon, CC BY 4.0 (Zou et al., ECCV 2022). PatchCore: Roth et al., CVPR 2022, implementation
+    from anomalib (Apache 2.0). The threshold of each part type was chosen on a validation split, never on test.</footer>
+</main>
+<script src="ort/ort.wasm.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
