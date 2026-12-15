@@ -1,0 +1,52 @@
+{
+ "category": "capsules",
+ "model": "capsules-patchcore-s384",
+ "size": 384,
+ "threads": 4,
+ "fp32": {
+  "val": {
+   "image_auroc": 0.9013333333333333,
+   "pixel_auroc": 0.9949429321055762
+  },
+  "test": {
+   "image_auroc": 0.91,
+   "pixel_auroc": 0.9943750083526566,
+   "threshold": 42.49988555908203,
+   "f1": 0.8518518518518519,
+   "missed_defects": 4,
+   "defects": 50,
+   "good_rejected": 12,
+   "good": 30,
+   "miss_rate": 0.08,
+   "false_reject_rate": 0.4
+  },
+  "latency_ms": {
+   "mean": 282.1,
+   "p95": 389.9
+  },
+  "size_mb": 184.4
+ },
+ "int8": {
+  "val": {
+   "image_auroc": 0.9033333333333333,
+   "pixel_auroc": 0.9946843070130329
+  },
+  "test": {
+   "image_auroc": 0.9146666666666666,
+   "pixel_auroc": 0.9941809001091851,
+   "threshold": 42.709964752197266,
+   "f1": 0.8363636363636363,
+   "missed_defects": 4,
+   "defects": 50,
+   "good_rejected": 14,
+   "good": 30,
+   "miss_rate": 0.08,
+   "false_reject_rate": 0.4666666666666667
+  },
+  "latency_ms": {
+   "mean": 269.7,
+   "p95": 283.6
+  },
+  "size_mb": 110.3
+ }
+}
