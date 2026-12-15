@@ -1,0 +1,9 @@
+data/
+models/
+mlruns/
+mlflow.db
+results/.*.npz
+__pycache__/
+*.egg-info/
+.venv/
+*.onnx

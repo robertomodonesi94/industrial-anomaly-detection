@@ -1,0 +1,30 @@
+{
+ "params": {
+  "category": "cashew",
+  "method": "baseline",
+  "image_size": 256,
+  "n_train": 300,
+  "blur": 5,
+  "smooth_sigma": 4.0
+ },
+ "val": {
+  "image_auroc": 0.6392,
+  "pixel_auroc": 0.8811137320646681
+ },
+ "test": {
+  "image_auroc": 0.6712,
+  "pixel_auroc": 0.8759470376991827,
+  "threshold": 1.6070743799209595,
+  "f1": 0.8148148148148148,
+  "missed_defects": 6,
+  "defects": 50,
+  "good_rejected": 14,
+  "good": 25,
+  "miss_rate": 0.12,
+  "false_reject_rate": 0.56
+ },
+ "fit_seconds": 0.6,
+ "predict_ms_per_image": 4.0,
+ "cpu": "x86_64, 4 threads",
+ "commit": ""
+}

@@ -1,0 +1,109 @@
+"""One experiment = one method on one category: fit on train, threshold on val, report on test.
+
+Every run is logged to MLflow (parameters, metrics, the result file, the model) and written to
+results/<category>-<method>.json, the file the README tables are built from.
+"""
+from __future__ import annotations
+
+import json
+import os
+import platform
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import data, metrics
+from .images import load_mask, load_rgb
+
+
+def git_commit() -> str:
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                              check=False).stdout.strip()
+    except OSError:
+        return ""
+
+
+def evaluate(scores_val, maps_val, scores_test, maps_test, split) -> dict:
+    yv = [s.label for s in split["val"]]
+    yt = [s.label for s in split["test"]]
+    mv = [load_mask(s.mask) for s in split["val"]]
+    mt = [load_mask(s.mask) for s in split["test"]]
+    t = metrics.best_f1_threshold(yv, scores_val)
+    return {
+        "val": {"image_auroc": metrics.image_auroc(yv, scores_val), "pixel_auroc": metrics.pixel_auroc(mv, maps_val)},
+        "test": {"image_auroc": metrics.image_auroc(yt, scores_test), "pixel_auroc": metrics.pixel_auroc(mt, maps_test),
+                 **metrics.at_threshold(yt, scores_test, t)},
+    }
+
+
+def run(root: str, category: str, method: str, out_dir: str = "results", model_dir: str = "models",
+        coreset_ratio: float = 0.01, max_train: int = 0, log=print) -> dict:
+    split = data.splits(root, category)
+    train = split["train"][:max_train] if max_train else split["train"]
+    log(f"{category}: train {len(train)}, val {len(split['val'])}, test {len(split['test'])}")
+    imgs = [load_rgb(s.image) for s in train]
+    val_imgs = [load_rgb(s.image) for s in split["val"]]
+    test_imgs = [load_rgb(s.image) for s in split["test"]]
+    params: dict = {"category": category, "method": method, "image_size": imgs[0].shape[0], "n_train": len(train)}
+
+    t0 = time.perf_counter()
+    if method == "baseline":
+        from .baseline import PixelGaussian
+        model = PixelGaussian().fit(imgs)
+        fit_s = time.perf_counter() - t0
+
+        def predict(xs):
+            out = [model.predict(x) for x in xs]
+            return [o[0] for o in out], [o[1] for o in out]
+        params.update(blur=model.blur, smooth_sigma=model.smooth_sigma)
+    elif method == "patchcore":
+        import torch
+
+        from . import patchcore
+        model = patchcore.fit(patchcore.build(), imgs, coreset_ratio=coreset_ratio)
+        fit_s = time.perf_counter() - t0
+        Path(model_dir).mkdir(parents=True, exist_ok=True)
+        torch.save({"memory_bank": model.memory_bank, "category": category}, Path(model_dir) / f"{category}-patchcore.pt")
+
+        def predict(xs):
+            return patchcore.predict(model, xs)
+        params.update(backbone="wide_resnet50_2", layers="layer2,layer3", coreset_ratio=coreset_ratio,
+                      memory_bank=int(model.memory_bank.shape[0]), num_neighbors=9)
+    else:
+        raise ValueError(method)
+    log(f"fit {fit_s:.1f}s")
+
+    scores_val, maps_val = predict(val_imgs)
+    t1 = time.perf_counter()
+    scores_test, maps_test = predict(test_imgs)
+    per_image_ms = 1000 * (time.perf_counter() - t1) / len(test_imgs)
+
+    res = {"params": params, **evaluate(scores_val, maps_val, scores_test, maps_test, split),
+           "fit_seconds": round(fit_s, 1), "predict_ms_per_image": round(per_image_ms, 1),
+           "cpu": f"{platform.processor() or platform.machine()}, {os.cpu_count()} threads", "commit": git_commit()}
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    out = Path(out_dir) / f"{category}-{method}.json"
+    out.write_text(json.dumps(res, indent=1), encoding="utf-8")
+    np.savez_compressed(Path(out_dir) / f".{category}-{method}-test-scores.npz", scores=np.array(scores_test),
+                        labels=np.array([s.label for s in split["test"]]))
+    log_mlflow(res, out, Path(model_dir) / f"{category}-patchcore.pt" if method == "patchcore" else None)
+    return res
+
+
+def log_mlflow(res: dict, result_file: Path, model_file: Path | None) -> None:
+    os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")   # no usage reporting
+    import mlflow
+    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
+    mlflow.set_experiment("visa-anomaly-detection")
+    p = res["params"]
+    with mlflow.start_run(run_name=f"{p['category']}-{p['method']}"):
+        mlflow.log_params(p)
+        mlflow.log_metrics({f"{split}_{k}": v for split in ("val", "test") for k, v in res[split].items()
+                            if isinstance(v, (int, float))})
+        mlflow.log_metrics({"fit_seconds": res["fit_seconds"], "predict_ms_per_image": res["predict_ms_per_image"]})
+        mlflow.log_artifact(str(result_file))
+        if model_file is not None and model_file.exists():
+            mlflow.log_artifact(str(model_file))

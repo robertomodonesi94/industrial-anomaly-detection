@@ -1,0 +1,33 @@
+{
+ "params": {
+  "category": "capsules",
+  "method": "patchcore",
+  "image_size": 256,
+  "n_train": 300,
+  "backbone": "wide_resnet50_2",
+  "layers": "layer2,layer3",
+  "coreset_ratio": 0.01,
+  "memory_bank": 3072,
+  "num_neighbors": 9
+ },
+ "val": {
+  "image_auroc": 0.7893333333333332,
+  "pixel_auroc": 0.9788208548477239
+ },
+ "test": {
+  "image_auroc": 0.7819999999999999,
+  "pixel_auroc": 0.9797657277466316,
+  "threshold": 44.75505447387695,
+  "f1": 0.7692307692307693,
+  "missed_defects": 10,
+  "defects": 50,
+  "good_rejected": 14,
+  "good": 30,
+  "miss_rate": 0.2,
+  "false_reject_rate": 0.4666666666666667
+ },
+ "fit_seconds": 328.0,
+ "predict_ms_per_image": 160.9,
+ "cpu": "x86_64, 4 threads",
+ "commit": ""
+}
