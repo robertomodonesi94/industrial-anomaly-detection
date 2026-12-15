@@ -24,13 +24,16 @@ REPO = "https://github.com/robertomodonesi94/industrial-anomaly-detection"
 
 JOB = '''\
 import os, shlex, subprocess, sys
-COMMIT, CATEGORIES, COMMANDS = {commit!r}, {categories!r}, {commands!r}
+COMMIT, CATEGORIES, COMMANDS, PIP = {commit!r}, {categories!r}, {commands!r}, {pip!r}
 W, ROOT = "/kaggle/working", "/tmp/visa"
 def sh(cmd, **kw):
     print("$", cmd, flush=True)
     subprocess.run(cmd, shell=True, check=True, **kw)
 sh(f"git clone -q {repo} /tmp/iad && cd /tmp/iad && git checkout -q {{COMMIT}}")
 sh("pip install -q --no-deps -e /tmp/iad")       # torch, timm, opencv, sklearn come with the Kaggle image
+if PIP:
+    sh("pip install -q " + " ".join(PIP))
+os.environ["IAD_IMAGENETTE"] = "/tmp/imagenette"
 os.chdir(W)
 sh(f"python -m iad --root {{ROOT}} fetch " + " ".join(f"--category {{c}}" for c in CATEGORIES))
 sh("nvidia-smi --query-gpu=name,memory.total --format=csv")
@@ -57,7 +60,7 @@ def push(args) -> None:
                                            check=True).stdout.strip()
     with tempfile.TemporaryDirectory() as d:
         Path(d, "job.py").write_text(JOB.format(commit=commit, categories=args.category, commands=args.cmd,
-                                                repo=REPO), encoding="utf-8")
+                                                pip=args.pip, repo=REPO), encoding="utf-8")
         meta = {"id": slug(args), "title": f"iad-{args.name}", "code_file": "job.py", "language": "python",
                 "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
                 "machine_shape": "NvidiaTeslaT4", "dataset_sources": [], "competition_sources": [],
@@ -103,6 +106,7 @@ def main() -> None:
     ap.add_argument("--kaggle", default="kaggle", help="command that runs the Kaggle CLI")
     ap.add_argument("--category", action="append", default=[], help="push: VisA categories to download")
     ap.add_argument("--cmd", action="append", default=[], help="push: arguments of one `python -m iad` call")
+    ap.add_argument("--pip", action="append", default=[], help="push: extra pip requirements (e.g. anomalib==2.9.1)")
     ap.add_argument("--commit", default="", help="push: commit to run (default: local HEAD, must be pushed)")
     ap.add_argument("--dest", default="results", help="output: where the result JSON files go")
     ap.add_argument("--models", default="", help="output: also copy models/*.pt here")

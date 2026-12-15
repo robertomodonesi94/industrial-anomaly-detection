@@ -17,7 +17,7 @@ def main(argv: list[str] | None = None) -> None:
     fe.add_argument("--category", action="append", choices=data.CATEGORIES, required=True)
     r = sub.add_parser("run", help="fit on train, threshold on val, report on test")
     r.add_argument("--category", action="append", choices=data.CATEGORIES, required=True)
-    r.add_argument("--method", action="append", choices=["baseline", "patchcore", "knn"], required=True)
+    r.add_argument("--method", action="append", choices=["baseline", "patchcore", "knn", "efficientad"], required=True)
     r.add_argument("--coreset-ratio", type=float, default=0.01)
     r.add_argument("--max-train", type=int, default=0, help="only the first N training images (quick checks)")
     r.add_argument("--size", type=int, default=256, help="input side in pixels (images are resized to size x size)")
@@ -26,6 +26,8 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--long-side", type=int, default=672, help="knn only: long side in pixels, aspect ratio kept")
     r.add_argument("--device", default="", help="knn only: cuda or cpu (default: cuda if available)")
     r.add_argument("--batch-size", type=int, default=8)
+    r.add_argument("--model-size", default="small", choices=["small", "medium"], help="efficientad only")
+    r.add_argument("--steps", type=int, default=70_000, help="efficientad only: training steps (paper: 70000)")
     r.add_argument("--out", default="results")
     e = sub.add_parser("export", help="PatchCore to ONNX FP32 and INT8, metrics and CPU latency of both")
     e.add_argument("--category", action="append", choices=data.CATEGORIES, required=True)
@@ -48,7 +50,8 @@ def main(argv: list[str] | None = None) -> None:
             for m in args.method:
                 res = run(args.root, c, m, out_dir=args.out, coreset_ratio=args.coreset_ratio, max_train=args.max_train,
                           size=args.size, tag=args.tag, backbone=args.backbone, long_side=args.long_side,
-                          device=args.device, batch_size=args.batch_size)
+                          device=args.device, batch_size=args.batch_size, model_size=args.model_size,
+                          steps=args.steps)
                 print(json.dumps({"category": c, "method": m, "val": res["val"], "fit_s": res["fit_seconds"],
                                   "ms": res["predict_ms_per_image"]}))
     elif args.cmd == "export":

@@ -51,10 +51,13 @@ def evaluate(scores_val, maps_val, scores_test, maps_test, split) -> dict:
 
 def run(root: str, category: str, method: str, out_dir: str = "results", model_dir: str = "models",
         coreset_ratio: float = 0.01, max_train: int = 0, size: int = 256, tag: str = "", backbone: str = "wrn50",
-        long_side: int = 672, device: str = "", batch_size: int = 8, log=print) -> dict:
+        long_side: int = 672, device: str = "", batch_size: int = 8, model_size: str = "small", steps: int = 70_000,
+        log=print) -> dict:
     split = data.splits(root, category)
     train = split["train"][:max_train] if max_train else split["train"]
     log(f"{category}: train {len(train)}, val {len(split['val'])}, test {len(split['test'])}")
+    if method == "efficientad":
+        return run_efficientad(split, train, category, out_dir, model_dir, size, tag, model_size, steps, device, log)
     if method == "knn":
         return run_knn(split, train, category, out_dir, model_dir, coreset_ratio, tag, backbone, long_side,
                        device, batch_size, log)
@@ -143,6 +146,42 @@ def run_knn(split, train, category, out_dir, model_dir, coreset_ratio, tag, back
               "memory_bank": int(model.bank.shape[0]), "device": device,
               "gpu": torch.cuda.get_device_name() if device == "cuda" else ""}
     res = {"params": params, **evaluate(scores_val, at_256(maps_val), scores_test, at_256(maps_test), split),
+           "fit_seconds": round(fit_s, 1), "predict_ms_per_image": round(per_image_ms, 1),
+           "cpu": f"{platform.processor() or platform.machine()}, {os.cpu_count()} threads", "commit": git_commit()}
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    out = Path(out_dir) / f"{name}.json"
+    out.write_text(json.dumps(res, indent=1), encoding="utf-8")
+    np.savez_compressed(Path(out_dir) / f".{name}-scores.npz", val=np.array(scores_val), test=np.array(scores_test),
+                        val_labels=np.array([s.label for s in split["val"]]),
+                        test_labels=np.array([s.label for s in split["test"]]))
+    log_mlflow(res, out, None)
+    return res
+
+
+def run_efficientad(split, train, category, out_dir, model_dir, size, tag, model_size, steps, device, log) -> dict:
+    import torch
+
+    from . import efficientad
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    imgs = [load_rgb(s.image, size) for s in train]
+    model = efficientad.build(model_size)
+    t0 = time.perf_counter()
+    efficientad.fit(model, imgs, steps=steps, device=device, model_size=model_size,
+                    imagenette_dir=os.environ.get("IAD_IMAGENETTE", "data/imagenette"), log=log)
+    fit_s = time.perf_counter() - t0
+    name = f"{category}-efficientad-{model_size[0]}" + (f"-{tag}" if tag else "")
+    Path(model_dir).mkdir(parents=True, exist_ok=True)
+    torch.save({"state_dict": model.state_dict(), "model_size": model_size, "size": size, "category": category},
+               Path(model_dir) / f"{name}.pt")
+    scores_val, maps_val = efficientad.predict(model, [load_rgb(s.image, size) for s in split["val"]], device)
+    test_imgs = [load_rgb(s.image, size) for s in split["test"]]
+    t1 = time.perf_counter()
+    scores_test, maps_test = efficientad.predict(model, test_imgs, device)
+    per_image_ms = 1000 * (time.perf_counter() - t1) / len(test_imgs)
+    params = {"category": category, "method": "efficientad", "model_size": model_size, "image_size": size,
+              "n_train": len(train), "steps": steps, "device": device,
+              "gpu": torch.cuda.get_device_name() if device == "cuda" else ""}
+    res = {"params": params, **evaluate(scores_val, maps_val, scores_test, maps_test, split),
            "fit_seconds": round(fit_s, 1), "predict_ms_per_image": round(per_image_ms, 1),
            "cpu": f"{platform.processor() or platform.machine()}, {os.cpu_count()} threads", "commit": git_commit()}
     Path(out_dir).mkdir(parents=True, exist_ok=True)
