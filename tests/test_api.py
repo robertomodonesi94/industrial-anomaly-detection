@@ -20,7 +20,9 @@ def fake_model(path):
     nodes = [helper.make_node("ReduceMean", ["image"], ["anomaly_map"], axes=[1], keepdims=1),
              helper.make_node("ReduceMax", ["anomaly_map"], ["score"], keepdims=0)]
     graph = helper.make_graph(nodes, "fake", [image], [score, amap])
-    onnx.save(helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)]), str(path))
+    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)])
+    model.ir_version = 8        # what the torch exporter writes; older onnxruntime builds reject newer IR versions
+    onnx.save(model, str(path))
 
 
 def png(value: int, spot: bool = False) -> bytes:
