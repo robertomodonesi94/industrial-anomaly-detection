@@ -1,0 +1,52 @@
+{
+ "category": "cashew",
+ "model": "cashew-patchcore",
+ "size": 256,
+ "threads": 4,
+ "fp32": {
+  "val": {
+   "image_auroc": 0.9696,
+   "pixel_auroc": 0.9870042032334242
+  },
+  "test": {
+   "image_auroc": 0.952,
+   "pixel_auroc": 0.9944623247856665,
+   "threshold": 30.751205444335938,
+   "f1": 0.9320388349514563,
+   "missed_defects": 2,
+   "defects": 50,
+   "good_rejected": 5,
+   "good": 25,
+   "miss_rate": 0.04,
+   "false_reject_rate": 0.2
+  },
+  "latency_ms": {
+   "mean": 91.3,
+   "p95": 94.4
+  },
+  "size_mb": 137.2
+ },
+ "int8": {
+  "val": {
+   "image_auroc": 0.9664,
+   "pixel_auroc": 0.9809078163911564
+  },
+  "test": {
+   "image_auroc": 0.948,
+   "pixel_auroc": 0.9928142919315873,
+   "threshold": 32.275848388671875,
+   "f1": 0.9019607843137255,
+   "missed_defects": 4,
+   "defects": 50,
+   "good_rejected": 6,
+   "good": 25,
+   "miss_rate": 0.08,
+   "false_reject_rate": 0.24
+  },
+  "latency_ms": {
+   "mean": 54.0,
+   "p95": 58.8
+  },
+  "size_mb": 63.1
+ }
+}
