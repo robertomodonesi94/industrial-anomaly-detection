@@ -1,0 +1,52 @@
+{
+ "category": "pcb1",
+ "model": "pcb1-patchcore-n904",
+ "size": 256,
+ "threads": 4,
+ "fp32": {
+  "val": {
+   "image_auroc": 0.9608000000000001,
+   "pixel_auroc": 0.995286466594915
+  },
+  "test": {
+   "image_auroc": 0.9404,
+   "pixel_auroc": 0.9958874451845662,
+   "threshold": 33.53194046020508,
+   "f1": 0.8448275862068966,
+   "missed_defects": 1,
+   "defects": 50,
+   "good_rejected": 17,
+   "good": 50,
+   "miss_rate": 0.02,
+   "false_reject_rate": 0.34
+  },
+  "latency_ms": {
+   "mean": 152.6,
+   "p95": 160.4
+  },
+  "size_mb": 213.2
+ },
+ "int8": {
+  "val": {
+   "image_auroc": 0.9263999999999999,
+   "pixel_auroc": 0.9930831035452257
+  },
+  "test": {
+   "image_auroc": 0.9199999999999999,
+   "pixel_auroc": 0.9950504939542943,
+   "threshold": 35.58597946166992,
+   "f1": 0.8703703703703703,
+   "missed_defects": 3,
+   "defects": 50,
+   "good_rejected": 11,
+   "good": 50,
+   "miss_rate": 0.06,
+   "false_reject_rate": 0.22
+  },
+  "latency_ms": {
+   "mean": 109.6,
+   "p95": 123.7
+  },
+  "size_mb": 139.1
+ }
+}
