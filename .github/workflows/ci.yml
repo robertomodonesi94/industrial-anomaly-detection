@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install (no torch: the tests cover data, metrics, baseline and the ONNX API)
+      - name: "Install (no torch: the tests cover data, metrics, baseline and the ONNX API)"
         run: pip install -e ".[api,export,dev]" httpx
       - run: pytest -q
 
