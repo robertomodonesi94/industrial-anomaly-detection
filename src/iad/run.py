@@ -26,11 +26,19 @@ def git_commit() -> str:
         return ""
 
 
+def at_256(maps: list[np.ndarray]) -> list[np.ndarray]:
+    """Pixel metrics always at 256 x 256, so runs at different input sizes compare."""
+    import cv2
+    return [m if m.shape == (256, 256) else cv2.resize(m.astype(np.float32), (256, 256), interpolation=cv2.INTER_AREA)
+            for m in maps]
+
+
 def evaluate(scores_val, maps_val, scores_test, maps_test, split) -> dict:
     yv = [s.label for s in split["val"]]
     yt = [s.label for s in split["test"]]
     mv = [load_mask(s.mask) for s in split["val"]]
     mt = [load_mask(s.mask) for s in split["test"]]
+    maps_val, maps_test = at_256(maps_val), at_256(maps_test)
     t = metrics.best_f1_threshold(yv, scores_val)
     return {
         "val": {"image_auroc": metrics.image_auroc(yv, scores_val), "pixel_auroc": metrics.pixel_auroc(mv, maps_val)},
@@ -40,13 +48,14 @@ def evaluate(scores_val, maps_val, scores_test, maps_test, split) -> dict:
 
 
 def run(root: str, category: str, method: str, out_dir: str = "results", model_dir: str = "models",
-        coreset_ratio: float = 0.01, max_train: int = 0, log=print) -> dict:
+        coreset_ratio: float = 0.01, max_train: int = 0, size: int = 256, tag: str = "", log=print) -> dict:
     split = data.splits(root, category)
     train = split["train"][:max_train] if max_train else split["train"]
     log(f"{category}: train {len(train)}, val {len(split['val'])}, test {len(split['test'])}")
-    imgs = [load_rgb(s.image) for s in train]
-    val_imgs = [load_rgb(s.image) for s in split["val"]]
-    test_imgs = [load_rgb(s.image) for s in split["test"]]
+    imgs = [load_rgb(s.image, size) for s in train]
+    val_imgs = [load_rgb(s.image, size) for s in split["val"]]
+    test_imgs = [load_rgb(s.image, size) for s in split["test"]]
+    name = f"{category}-{method}" + (f"-{tag}" if tag else "")
     params: dict = {"category": category, "method": method, "image_size": imgs[0].shape[0], "n_train": len(train)}
 
     t0 = time.perf_counter()
@@ -66,7 +75,7 @@ def run(root: str, category: str, method: str, out_dir: str = "results", model_d
         model = patchcore.fit(patchcore.build(), imgs, coreset_ratio=coreset_ratio)
         fit_s = time.perf_counter() - t0
         Path(model_dir).mkdir(parents=True, exist_ok=True)
-        torch.save({"memory_bank": model.memory_bank, "category": category}, Path(model_dir) / f"{category}-patchcore.pt")
+        torch.save({"memory_bank": model.memory_bank, "category": category, "size": size}, Path(model_dir) / f"{name}.pt")
 
         def predict(xs):
             return patchcore.predict(model, xs)
@@ -85,11 +94,11 @@ def run(root: str, category: str, method: str, out_dir: str = "results", model_d
            "fit_seconds": round(fit_s, 1), "predict_ms_per_image": round(per_image_ms, 1),
            "cpu": f"{platform.processor() or platform.machine()}, {os.cpu_count()} threads", "commit": git_commit()}
     Path(out_dir).mkdir(parents=True, exist_ok=True)
-    out = Path(out_dir) / f"{category}-{method}.json"
+    out = Path(out_dir) / f"{name}.json"
     out.write_text(json.dumps(res, indent=1), encoding="utf-8")
-    np.savez_compressed(Path(out_dir) / f".{category}-{method}-test-scores.npz", scores=np.array(scores_test),
+    np.savez_compressed(Path(out_dir) / f".{name}-test-scores.npz", scores=np.array(scores_test),
                         labels=np.array([s.label for s in split["test"]]))
-    log_mlflow(res, out, Path(model_dir) / f"{category}-patchcore.pt" if method == "patchcore" else None)
+    log_mlflow(res, out, Path(model_dir) / f"{name}.pt" if method == "patchcore" else None)
     return res
 
 
@@ -99,7 +108,7 @@ def log_mlflow(res: dict, result_file: Path, model_file: Path | None) -> None:
     mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
     mlflow.set_experiment("visa-anomaly-detection")
     p = res["params"]
-    with mlflow.start_run(run_name=f"{p['category']}-{p['method']}"):
+    with mlflow.start_run(run_name=result_file.stem):
         mlflow.log_params(p)
         mlflow.log_metrics({f"{split}_{k}": v for split in ("val", "test") for k, v in res[split].items()
                             if isinstance(v, (int, float))})

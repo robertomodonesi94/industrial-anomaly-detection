@@ -25,6 +25,7 @@ def load_patchcore(model_file: str | Path):
     state = torch.load(model_file, map_location="cpu")
     model = patchcore.build()
     model.memory_bank = state["memory_bank"]
+    model.input_size = int(state.get("size", SIZE))
     return model.eval()
 
 
@@ -40,8 +41,9 @@ def export_onnx(model_file: str | Path, out: str | Path) -> Path:
             r = self.m(x)
             return r.pred_score, r.anomaly_map
 
-    model = Wrapper(load_patchcore(model_file)).eval()
-    x = torch.zeros(1, 3, SIZE, SIZE)
+    inner = load_patchcore(model_file)
+    model = Wrapper(inner).eval()
+    x = torch.zeros(1, 3, inner.input_size, inner.input_size)
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.onnx.export(model, (x,), str(out), input_names=["image"], output_names=["score", "anomaly_map"],
@@ -99,16 +101,20 @@ def latency_ms(sess, image: np.ndarray, runs: int = 30) -> dict:
 
 
 def run(root: str, category: str, model_dir: str = "models", out_dir: str = "results", n_calib: int = 32,
-        threads: int = 0, log=print) -> dict:
+        threads: int = 0, tag: str = "", log=print) -> dict:
+    import torch
+
     from .run import evaluate
     split = data.splits(root, category)
-    model_file = Path(model_dir) / f"{category}-patchcore.pt"
+    name = f"{category}-patchcore" + (f"-{tag}" if tag else "")
+    model_file = Path(model_dir) / f"{name}.pt"
+    size = int(torch.load(model_file, map_location="cpu").get("size", SIZE))
     fp32 = export_onnx(model_file, Path(model_dir) / f"{category}-fp32.onnx")
-    calib = [load_rgb(s.image) for s in split["train"][-n_calib:]]   # good images, not the first ones used to fit
+    calib = [load_rgb(s.image, size) for s in split["train"][-n_calib:]]   # good images, not the first ones used to fit
     int8 = quantize_int8(fp32, Path(model_dir) / f"{category}-int8.onnx", calib)
-    val = [load_rgb(s.image) for s in split["val"]]
-    test = [load_rgb(s.image) for s in split["test"]]
-    res: dict = {"category": category, "threads": threads or os.cpu_count()}
+    val = [load_rgb(s.image, size) for s in split["val"]]
+    test = [load_rgb(s.image, size) for s in split["test"]]
+    res: dict = {"category": category, "model": name, "size": size, "threads": threads or os.cpu_count()}
     for name, path in (("fp32", fp32), ("int8", int8)):
         sess = session(path, threads)
         sv, mv = predict_onnx(sess, val)
@@ -120,6 +126,6 @@ def run(root: str, category: str, model_dir: str = "models", out_dir: str = "res
     (Path(out_dir) / f"{category}-onnx.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     manifest_file = Path(model_dir) / "manifest.json"       # what the API serves: INT8, threshold picked on val
     manifest = json.loads(manifest_file.read_text(encoding="utf-8")) if manifest_file.exists() else {}
-    manifest[category] = {"onnx": int8.name, "threshold": res["int8"]["test"]["threshold"]}
+    manifest[category] = {"onnx": int8.name, "threshold": res["int8"]["test"]["threshold"], "size": size}
     manifest_file.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     return res

@@ -8,7 +8,7 @@ from pathlib import Path
 import gradio as gr
 import numpy as np
 
-from iad.images import SIZE, overlay
+from iad.images import overlay
 from iad.serve import Inspector
 
 HERE = Path(__file__).parent
@@ -21,7 +21,8 @@ def run(category: str, image: np.ndarray):
     if image is None:
         return None, "Upload an image."
     import cv2
-    rgb = cv2.resize(image, (SIZE, SIZE), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
+    size = int(inspector.manifest[category].get("size", 256))
+    rgb = cv2.resize(image, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
     result, rgb, amap = inspector.inspect(category, rgb)
     verdict = "DEFECT" if result["defective"] else "OK"
     text = (f"**{verdict}** — score {result['score']:.2f}, threshold {result['threshold']:.2f} "

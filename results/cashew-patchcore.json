@@ -1,0 +1,33 @@
+{
+ "params": {
+  "category": "cashew",
+  "method": "patchcore",
+  "image_size": 256,
+  "n_train": 300,
+  "backbone": "wide_resnet50_2",
+  "layers": "layer2,layer3",
+  "coreset_ratio": 0.01,
+  "memory_bank": 3072,
+  "num_neighbors": 9
+ },
+ "val": {
+  "image_auroc": 0.9696,
+  "pixel_auroc": 0.9870041873181414
+ },
+ "test": {
+  "image_auroc": 0.952,
+  "pixel_auroc": 0.9944623365386964,
+  "threshold": 30.75122833251953,
+  "f1": 0.9320388349514563,
+  "missed_defects": 2,
+  "defects": 50,
+  "good_rejected": 5,
+  "good": 25,
+  "miss_rate": 0.04,
+  "false_reject_rate": 0.2
+ },
+ "fit_seconds": 315.5,
+ "predict_ms_per_image": 174.0,
+ "cpu": "x86_64, 4 threads",
+ "commit": "9947c03"
+}

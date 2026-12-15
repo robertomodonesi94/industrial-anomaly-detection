@@ -36,7 +36,8 @@ class Inspector:
     def inspect(self, category: str, image: bytes | np.ndarray) -> tuple[dict, np.ndarray, np.ndarray]:
         if category not in self.manifest:
             raise KeyError(category)
-        rgb = decode_rgb(image) if isinstance(image, (bytes, bytearray)) else image
+        size = int(self.manifest[category].get("size", 256))
+        rgb = decode_rgb(image, size) if isinstance(image, (bytes, bytearray)) else image
         score, amap = self._session(category).run(None, {"image": to_tensor_batch([rgb])})
         score, amap = float(np.ravel(score)[0]), np.squeeze(amap)
         t = float(self.manifest[category]["threshold"])
