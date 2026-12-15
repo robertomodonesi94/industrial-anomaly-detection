@@ -79,7 +79,9 @@ def status(args) -> None:
 
 def output(args) -> None:
     with tempfile.TemporaryDirectory() as d:
-        subprocess.run(kaggle(args) + ["kernels", "output", slug(args), "-p", d], check=True)
+        pattern = r".*" if args.models else r"(results/.*|job-status\.txt|.*\.log)$"   # models can be GBs
+        subprocess.run(kaggle(args) + ["kernels", "output", slug(args), "-p", d, "--file-pattern", pattern],
+                       check=True)
         src = Path(d)
         log = next(src.glob("*.log"), None)
         if log:
