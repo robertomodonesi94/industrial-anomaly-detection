@@ -95,7 +95,7 @@ async function main() {
     examples = await (await fetch("examples/examples.json")).json();
   } catch (e) { status("Could not load the model list: " + e.message); return; }
   const select = $("category");
-  for (const c of Object.keys(manifest).sort()) select.add(new Option(c, c));
+  for (const c of Object.keys(manifest)) select.add(new Option(c, c));
   select.onchange = () => { showExamples(); session(select.value).then(() => status("Model ready.")); };
   $("file").onchange = async (ev) => {
     const f = ev.target.files[0];

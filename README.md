@@ -4,6 +4,9 @@ Visual inspection of industrial parts with anomaly detection, trained only on **
 a classical OpenCV baseline against **PatchCore** (anomalib), experiments in **MLflow**, the model exported to
 **ONNX INT8** and served on **CPU** with FastAPI and Docker.
 
+**Live demo:** [huggingface.co/spaces/robertomodonesi/industrial-anomaly-detection](https://huggingface.co/spaces/robertomodonesi/industrial-anomaly-detection):
+the ONNX INT8 model runs in your browser (onnxruntime-web), no server.
+
 > Work in progress: first results below; resolution, training size and the INT8 benchmark are still being tuned on
 > the validation split.
 

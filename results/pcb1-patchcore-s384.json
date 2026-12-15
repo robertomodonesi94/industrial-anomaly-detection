@@ -1,0 +1,33 @@
+{
+ "params": {
+  "category": "pcb1",
+  "method": "patchcore",
+  "image_size": 384,
+  "n_train": 300,
+  "backbone": "wide_resnet50_2",
+  "layers": "layer2,layer3",
+  "coreset_ratio": 0.01,
+  "memory_bank": 6912,
+  "num_neighbors": 9
+ },
+ "val": {
+  "image_auroc": 0.9188000000000001,
+  "pixel_auroc": 0.9775454901923114
+ },
+ "test": {
+  "image_auroc": 0.8056000000000001,
+  "pixel_auroc": 0.9695044547894606,
+  "threshold": 60.73487854003906,
+  "f1": 0.7636363636363637,
+  "missed_defects": 8,
+  "defects": 50,
+  "good_rejected": 18,
+  "good": 50,
+  "miss_rate": 0.16,
+  "false_reject_rate": 0.36
+ },
+ "fit_seconds": 1590.5,
+ "predict_ms_per_image": 418.8,
+ "cpu": "x86_64, 4 threads",
+ "commit": "845c4f5"
+}
