@@ -55,9 +55,11 @@ async function inspect(source) {
   const hctx = heat.getContext("2d");
   hctx.drawImage(input, 0, 0, w, h);
   const img = hctx.getImageData(0, 0, w, h);
-  const lo = Float32Array.from(amap).sort()[Math.floor(amap.length / 2)];   // the image's typical level -> blue
+  // blue = the image's typical level (median); red = its peak, or the threshold if the peak stays below it
+  const sorted = Float32Array.from(amap).sort();
+  const lo = sorted[Math.floor(amap.length / 2)], hi = Math.max(sorted[amap.length - 1], threshold);
   for (let i = 0; i < w * h; i++) {
-    const [r, g, b] = jet(Math.min(Math.max((amap[i] - lo) / Math.max(threshold - lo, 1e-9), 0), 1));
+    const [r, g, b] = jet(Math.min(Math.max((amap[i] - lo) / Math.max(hi - lo, 1e-9), 0), 1));
     img.data[4 * i] = 0.55 * img.data[4 * i] + 0.45 * r;
     img.data[4 * i + 1] = 0.55 * img.data[4 * i + 1] + 0.45 * g;
     img.data[4 * i + 2] = 0.55 * img.data[4 * i + 2] + 0.45 * b;

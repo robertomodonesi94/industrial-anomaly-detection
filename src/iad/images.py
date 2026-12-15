@@ -46,10 +46,11 @@ def to_tensor_batch(images: list[np.ndarray]) -> np.ndarray:
 
 
 def overlay(rgb: np.ndarray, amap: np.ndarray, threshold: float, alpha: float = 0.45) -> np.ndarray:
-    """Heat map over the image, as uint8 RGB. Blue = the image's typical level (its median), red = the decision
-    threshold or above: the colours show which regions would make the part fail, not just where the map peaks."""
+    """Heat map over the image, as uint8 RGB. Blue = the image's typical level (its median), red = its peak, or the
+    decision threshold when the peak stays below it (a good part then shows no red at all)."""
     lo = float(np.median(amap))
-    rel = np.clip((amap - lo) / max(threshold - lo, 1e-9), 0, 1)
+    hi = max(float(amap.max()), threshold)
+    rel = np.clip((amap - lo) / max(hi - lo, 1e-9), 0, 1)
     heat = cv2.applyColorMap((rel * 255).astype(np.uint8), cv2.COLORMAP_JET)
     heat = cv2.cvtColor(heat, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
     return (np.clip((1 - alpha) * rgb + alpha * heat, 0, 1) * 255).astype(np.uint8)
