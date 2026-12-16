@@ -105,3 +105,10 @@ def test_cross_validation_of_the_line_policy():
     assert separated["missed_rate"] == 0 and separated["good_rejected_rate"] == 0 and separated["review_rate"] == 0
     noisy = cross_validate(labels, np.r_[rng.normal(0, 1, 60), rng.normal(1.5, 1, 100)], k=2, repeats=5)
     assert 0 < noisy["review_rate"] < 1 and noisy["missed_rate"] < 0.1
+
+
+def test_v2_demo_zone_and_overlay():
+    from iad.demo_v2 import overlay, zone
+    assert [zone(s, 1.0, 2.0) for s in (0.5, 1.0, 1.9, 2.0)] == ["accept", "review", "review", "reject"]
+    img = overlay(np.zeros((8, 10, 3), np.float32), np.arange(80, dtype=np.float32).reshape(8, 10), 100.0)
+    assert img.shape == (8, 10, 3) and img.dtype == np.uint8

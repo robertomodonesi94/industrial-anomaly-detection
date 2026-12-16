@@ -1,4 +1,5 @@
 """Assemble the static Hugging Face Space: the page in demo/, onnxruntime-web, the INT8 models and example images.
+With v2=True the examples also carry the output of the v2 model, computed here (see demo_v2.py).
 
 The model runs in the visitor's browser (WebAssembly), so the Space needs no server and no paid plan.
 """
@@ -29,14 +30,15 @@ colorTo: red
 sdk: static
 pinned: false
 license: mit
-short_description: PatchCore on VisA, ONNX INT8 running in the browser
+short_description: VisA inspection, v1 PatchCore live in browser, v2 DINOv2 kNN
 ---
 
-Visual inspection with PatchCore, trained only on good parts of VisA. The ONNX INT8 model runs in the browser with
-onnxruntime-web. Code, protocol and results: https://github.com/robertomodonesi94/industrial-anomaly-detection
+Visual inspection trained only on good parts of VisA. v1 (PatchCore, ONNX INT8) runs in the browser with
+onnxruntime-web; v2 (DINOv2-B features, kNN memory bank, three-zone line policy) is shown for the examples, computed
+offline with the same model. Code, protocol and results: https://github.com/robertomodonesi94/industrial-anomaly-detection
 
 VisA images © Amazon, CC BY 4.0 (Zou et al., "SPot-the-Difference Self-Supervised Pre-training for Anomaly Detection
-and Segmentation", ECCV 2022). onnxruntime-web: MIT, © Microsoft. Demo code: MIT.
+and Segmentation", ECCV 2022). DINOv2: Apache 2.0, © Meta. onnxruntime-web: MIT, © Microsoft. Demo code: MIT.
 """
 
 
@@ -60,7 +62,7 @@ def pick_examples(root: str, category: str, n_good: int = 2, n_bad: int = 3) -> 
 
 
 def build(root: str, out: str | Path, model_dir: str | Path = "models", demo_dir: str | Path = "demo",
-          max_side: int = 640) -> Path:
+          max_side: int = 640, v2: bool = True) -> Path:
     out, model_dir, demo_dir = Path(out), Path(model_dir), Path(demo_dir)
     if out.exists():
         shutil.rmtree(out)
@@ -77,7 +79,7 @@ def build(root: str, out: str | Path, model_dir: str | Path = "models", demo_dir
         m["mb"] = round((model_dir / m["onnx"]).stat().st_size / 1e6)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
 
-    examples = []
+    examples, samples = [], {}
     for cat in manifest:
         for i, s in enumerate(pick_examples(root, cat)):
             img = cv2.imread(str(s.image))
@@ -88,5 +90,9 @@ def build(root: str, out: str | Path, model_dir: str | Path = "models", demo_dir
             name = f"{cat}-{label}-{i}.jpg"
             cv2.imwrite(str(out / "examples" / name), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
             examples.append({"file": name, "category": cat, "label": label, "source": s.image.name})
+            samples[name] = s
+    if v2:
+        from .demo_v2 import build as build_v2
+        build_v2(out, examples, samples, model_dir)
     (out / "examples" / "examples.json").write_text(json.dumps(examples, indent=1), encoding="utf-8")
     return out

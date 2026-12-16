@@ -75,6 +75,23 @@ async function inspect(source) {
   window.lastResult = { category, score, threshold, defective: bad, ms };   // read by the automated check
 }
 
+function showV2(ex) {   // v2 output computed offline (demo_v2.py): the model is too heavy for the browser
+  const img = $("v2img"), v = ex && ex.v2;
+  img.hidden = !v;
+  if (!v) {
+    $("v2verdict").textContent = "—";
+    $("v2verdict").className = "verdict";
+    $("v2detail").textContent = ex ? "No v2 output for this example." :
+      "v2 runs offline only (GPU-size model): available for the examples above.";
+    return;
+  }
+  img.src = `examples/${v.file}`;
+  $("v2verdict").textContent = v.decision;
+  $("v2verdict").className = "verdict " + { accept: "ok", review: "review", reject: "bad" }[v.zone];
+  $("v2detail").textContent = `score ${v.score.toFixed(2)} · OK below ${v.t_accept.toFixed(2)}, defect from ` +
+    `${v.t_reject.toFixed(2)} · ground truth: ${ex.label}`;
+}
+
 function showExamples() {
   const box = $("examples"), category = $("category").value;
   box.replaceChildren();
@@ -85,6 +102,7 @@ function showExamples() {
     b.innerHTML = `<figure style="margin:0"><img alt="" src="examples/${ex.file}"><figcaption>${ex.label}</figcaption></figure>`;
     b.onclick = async () => {
       current = ex;
+      showV2(ex);
       try { await inspect(await (await fetch(`examples/${ex.file}`)).blob()); } catch (e) { status("Error: " + e.message); }
     };
     box.appendChild(b);
@@ -98,11 +116,12 @@ async function main() {
   } catch (e) { status("Could not load the model list: " + e.message); return; }
   const select = $("category");
   for (const c of Object.keys(manifest)) select.add(new Option(c, c));
-  select.onchange = () => { showExamples(); session(select.value).then(() => status("Model ready.")); };
+  select.onchange = () => { showExamples(); showV2(undefined); session(select.value).then(() => status("Model ready.")); };
   $("file").onchange = async (ev) => {
     const f = ev.target.files[0];
     if (!f) return;
     current = null;
+    showV2(null);
     try { await inspect(f); } catch (e) { status("Error: " + e.message); }
   };
   showExamples();

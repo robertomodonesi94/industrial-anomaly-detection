@@ -3,15 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Visual inspection with PatchCore</title>
+<title>Visual inspection on VisA</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <h1>Visual inspection with PatchCore</h1>
+  <h1>Visual inspection on VisA</h1>
   <p class="lead">Anomaly detection trained only on <b>good</b> parts of the
-    <a href="https://github.com/amazon-science/spot-diff">VisA</a> dataset. The ONNX INT8 model runs
-    <b>in your browser</b> (onnxruntime-web): the image never leaves your computer.
+    <a href="https://github.com/amazon-science/spot-diff">VisA</a> dataset, two versions side by side.
+    <b>v1</b>: PatchCore, ONNX INT8, runs <b>in your browser</b> (onnxruntime-web), also on your own images.
+    <b>v2</b>: DINOv2-B features and a kNN memory bank at 672 px, with a three-zone line policy
+    (OK / manual check / defect). It is too heavy for a browser (a 240-480 MB memory bank), so for the examples
+    it shows the output computed offline with the same model.
     Code, protocol and results: <a href="https://github.com/robertomodonesi94/industrial-anomaly-detection">GitHub</a>.</p>
 
   <section class="controls">
@@ -26,14 +29,17 @@
 
   <section class="result">
     <div class="panel"><h2>Image</h2><canvas id="input" width="256" height="256"></canvas></div>
-    <div class="panel"><h2>Heat map</h2><canvas id="heat" width="256" height="256"></canvas>
+    <div class="panel"><h2>v1 heat map (live)</h2><canvas id="heat" width="256" height="256"></canvas>
       <div class="legend"><span>typical</span><span class="bar"></span><span>most anomalous</span></div></div>
-    <div class="panel verdict-panel"><h2>Decision</h2><div id="verdict" class="verdict">—</div><p id="detail"></p>
+    <div class="panel verdict-panel"><h2>v1 decision (live)</h2><div id="verdict" class="verdict">—</div><p id="detail"></p>
       <p id="status" class="status">Loading the model…</p></div>
+    <div class="panel"><h2>v2 heat map and decision (precomputed)</h2><img id="v2img" alt="" hidden>
+      <div id="v2verdict" class="verdict">—</div><p id="v2detail" class="status">Pick an example.</p></div>
   </section>
 
   <footer>VisA images © Amazon, CC BY 4.0 (Zou et al., ECCV 2022). PatchCore: Roth et al., CVPR 2022, implementation
-    from anomalib (Apache 2.0). The threshold of each part type was chosen on a validation split, never on test.</footer>
+    from anomalib (Apache 2.0). DINOv2: Oquab et al., 2023 (Apache 2.0), via timm. Thresholds were chosen on a
+    validation split; the examples come from the test split.</footer>
 </main>
 <script src="ort/ort.wasm.min.js"></script>
 <script src="app.js"></script>
