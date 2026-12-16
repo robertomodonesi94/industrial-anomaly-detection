@@ -78,6 +78,58 @@ anomaly map smoothed with a Gaussian (sigma 4), image score = map maximum. Laten
 included; fit (features of 450-904 images and coreset) 8-16 minutes. The GPU runs are Kaggle jobs launched from
 `tools/kaggle_job.py`; every result is in `results/`.
 
+## Checks after v2 (December 2026)
+
+Three follow-up checks, all on CPU (4-core cloud VM); every number is in `results/`.
+
+**1. A category never used before, with few images.** pcb2, first 100 good training images only:
+
+| | val image AUROC | test image AUROC | manual check (test, three zones) | fit | per image |
+|---|---|---|---|---|---|
+| OpenCV baseline | 0.876 | **0.934** | 74% | 2 s | |
+| PatchCore (WideResNet-50, 256 px, 100 images) | 0.862 | 0.882 | 82% | 67 s | 130 ms |
+
+With 100 images PatchCore is below the 40-line baseline on test: the memory bank is too small to cover normal
+variation. On pcb1, with all 904 images, it was the other way round (0.961 against 0.78). Export of the pcb2 model:
+INT8 is 1.8 times faster (71 to 39 ms) and 3 times smaller (112 to 38 MB) at the same AUROC (0.882 / 0.889), but it
+moves the scores of good parts and sends more of them to the manual check (82% to 92%).
+
+**2. Why INT8 clipped the defect maps in v1** (`tools/quant_bug.py`). Quantizing the blur convolution as well as the
+backbone does not clip the maps by itself. It clips them when the calibration images are inside the memory bank:
+their patches find themselves, so their maps are near zero and the INT8 range of the blur is set far too low.
+
+| model, calibration images | defect maps at the same peak | median peak, defects / good |
+|---|---|---|
+| pcb1, all 904 images in the bank, calibrated on 32 of them | **50 / 50** | 30.95 / 30.95 |
+| pcb2, 100 images in the bank, calibrated on 32 of them | **49 / 50** | 33.05 / 33.05 |
+| pcb2, 100 images in the bank, calibrated on 32 others | 1 / 50 | 41.66 / 34.19 |
+
+Image AUROC hardly moves in any of these cases (0.886-0.92): only the maps show the bug. The fix of v1 (backbone
+only) stays; the stronger rule is to calibrate on good images the model was not fitted on.
+
+**3. pcb1: can the manual check go down without passing more defects?** On pcb1 70 of the 100 good images have their
+map peak in the outer band of the image (the background around the board), against 30 of the 100 defects: the false
+alarms come mostly from places that vary a lot between good parts. Three image scores, fixed before looking at the
+results (`iad/position.py`): the map maximum (v2), the maximum of the map minus the mean map of good parts, and the
+maximum of a per-position z-score (map minus mean, divided by the standard deviation of good parts). The mean and
+deviation maps are computed inside the repeated cross-validation, from the good parts of the calibration folds only;
+the model is not refitted. All three categories, 5 folds x 50 repeats:
+
+| | missed defects | good parts rejected | manual check |
+|---|---|---|---|
+| pcb1: max / minus mean / **z-score** | 1.1% / 1.2% / 1.2% | 1.2% / 1.2% / **7.2%** | 46% / 45% / **24%** |
+| capsules | 1.2% / 1.2% / 1.1% | 2.0% / 2.1% / **4.6%** | 26% / 44% / **21%** |
+| cashew | 1.2% / 1.1% / 1.2% | 2.4% / 2.5% / **8.9%** | 16% / 11% / **4%** |
+
+The z-score moves parts from the manual check to automatic rejection in all three categories, without passing more
+defects: on pcb1 it halves the manual check, and 6 more good parts in 100 are thrown away. On this half-defective
+mix that is 22 fewer manual checks per 100 parts for 3 more good parts lost. A trade, not a free gain: on a real line,
+with few defects, it depends on the cost of a check against the cost of a good part. Subtracting the
+mean helps cashew and hurts capsules: dropped. The default stays the map maximum; the z-score is an option. Every
+image had already been seen, so these figures carry some selection bias; the same direction in three categories,
+two of them not used to design the idea, is the evidence. Not tried: a foreground mask, which would remove the
+background directly.
+
 ## v1: details
 
 ### Data and protocol
@@ -178,7 +230,8 @@ v2:
 - Three categories out of twelve, one seed, 100 defective images per category: differences of 0.01-0.02 AUROC are
   noise, and pass rates of about 1% rest on a handful of images.
 - pcb1 needs a manual check of almost half the parts to keep the pass rate near 1%: a few defects score like good
-  parts and one good part scores like a defect. A better model for pcb1 would have to be chosen with nested
+  parts and one good part scores like a defect. The per-position z-score halves that check at the cost of more good
+  parts rejected (see *Checks after v2*). A better model for pcb1 would have to be chosen with nested
   cross-validation, because every image has now been seen.
 - v2 needs a GPU for practical speed and a memory bank of 240-480 MB per category; its CPU latency is not measured.
   The browser demo shows v2 only for the fixed examples.
@@ -201,6 +254,8 @@ python -m iad --root data/visa demo                     # the static Hugging Fac
 python -m iad --root data/visa fetch --category pcb1    # streams the archive, extracts one category, checks SHA-256
 python -m iad --root data/visa run --category pcb1 --method knn --backbone dinov2_b --long-side 672 --coreset-ratio 0.1
 python -m iad cv --name pcb1-knn-dinov2_b-672           # cross-validation of the line policy on val+test scores
+python -m iad --root data/visa position --name pcb1-knn-dinov2_b-672 --device cpu   # position-aware scores, cross-validated
+python tools/quant_bug.py --root data/visa --category pcb1   # INT8 with the blur quantized too: the v1 bug
 ```
 
 ## Repository
@@ -212,6 +267,7 @@ python -m iad cv --name pcb1-knn-dinov2_b-672           # cross-validation of th
 | `src/iad/knn.py`, `efficientad.py` | v2: DINOv2 / WideResNet kNN, EfficientAD training loop |
 | `src/iad/run.py`, `metrics.py` | fit, thresholds on val, metrics on test, line policy, MLflow logging |
 | `src/iad/cv.py` | repeated cross-validation of the line policy |
+| `src/iad/position.py`, `tools/quant_bug.py` | checks after v2: position-aware scores, the INT8 clipping bug |
 | `tools/kaggle_job.py` | runs on a Kaggle GPU: push a job, poll it, fetch its results |
 | `src/iad/export.py` | ONNX export, INT8 static quantization, latency |
 | `src/iad/serve.py`, `api.py`, `Dockerfile` | CPU inference service |

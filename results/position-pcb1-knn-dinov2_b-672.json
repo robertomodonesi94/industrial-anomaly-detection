@@ -1,0 +1,47 @@
+{
+ "name": "pcb1-knn-dinov2_b-672",
+ "variants": [
+  {
+   "variant": "max",
+   "k": 5,
+   "repeats": 50,
+   "missed_rate": 0.0114,
+   "good_rejected_rate": 0.012,
+   "review_rate": 0.4639,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.02,
+   "good_rejected_rate_p05": 0.01,
+   "good_rejected_rate_p95": 0.02,
+   "review_rate_p05": 0.43725,
+   "review_rate_p95": 0.49049999999999994
+  },
+  {
+   "variant": "pos_mean",
+   "k": 5,
+   "repeats": 50,
+   "missed_rate": 0.0116,
+   "good_rejected_rate": 0.012,
+   "review_rate": 0.4543,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.02,
+   "good_rejected_rate_p05": 0.01,
+   "good_rejected_rate_p95": 0.02,
+   "review_rate_p05": 0.43,
+   "review_rate_p95": 0.475
+  },
+  {
+   "variant": "pos_z",
+   "k": 5,
+   "repeats": 50,
+   "missed_rate": 0.0116,
+   "good_rejected_rate": 0.0724,
+   "review_rate": 0.2402,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.02,
+   "good_rejected_rate_p05": 0.07,
+   "good_rejected_rate_p95": 0.08549999999999996,
+   "review_rate_p05": 0.21,
+   "review_rate_p95": 0.26275
+  }
+ ]
+}

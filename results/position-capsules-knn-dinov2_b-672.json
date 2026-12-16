@@ -1,0 +1,47 @@
+{
+ "name": "capsules-knn-dinov2_b-672",
+ "variants": [
+  {
+   "variant": "max",
+   "k": 5,
+   "repeats": 50,
+   "missed_rate": 0.012,
+   "good_rejected_rate": 0.02033333333333333,
+   "review_rate": 0.26225,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.02,
+   "good_rejected_rate_p05": 0.016666666666666666,
+   "good_rejected_rate_p95": 0.03333333333333333,
+   "review_rate_p05": 0.25,
+   "review_rate_p95": 0.275
+  },
+  {
+   "variant": "pos_mean",
+   "k": 5,
+   "repeats": 50,
+   "missed_rate": 0.0122,
+   "good_rejected_rate": 0.021333333333333333,
+   "review_rate": 0.437,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.02,
+   "good_rejected_rate_p05": 0.016666666666666666,
+   "good_rejected_rate_p95": 0.03333333333333333,
+   "review_rate_p05": 0.41875,
+   "review_rate_p95": 0.456875
+  },
+  {
+   "variant": "pos_z",
+   "k": 5,
+   "repeats": 50,
+   "missed_rate": 0.0106,
+   "good_rejected_rate": 0.04566666666666667,
+   "review_rate": 0.213125,
+   "missed_rate_p05": 0.0,
+   "missed_rate_p95": 0.02,
+   "good_rejected_rate_p05": 0.03333333333333333,
+   "good_rejected_rate_p95": 0.05,
+   "review_rate_p05": 0.19375,
+   "review_rate_p95": 0.2375
+  }
+ ]
+}
