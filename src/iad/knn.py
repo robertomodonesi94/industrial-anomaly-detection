@@ -22,6 +22,7 @@ BACKBONES = {
     "wrn50": "wide_resnet50_2.tv_in1k",
     "dinov2_s": "vit_small_patch14_dinov2.lvd142m",
     "dinov2_b": "vit_base_patch14_dinov2.lvd142m",
+    "dinov2_l": "vit_large_patch14_dinov2.lvd142m",
 }
 MULTIPLE = 56          # input sides are multiples of 56 = lcm(14, 8): whole ViT patches and CNN strides
 
@@ -78,8 +79,10 @@ class KnnModel(nn.Module):
     def features(self, x: torch.Tensor) -> torch.Tensor:
         return self.net(x)
 
-    def nearest(self, q: torch.Tensor, chunk: int = 4096) -> torch.Tensor:
-        """Distance of every row of q (M x C) to its nearest bank row. Matmul form: exportable to ONNX."""
+    def nearest(self, q: torch.Tensor, chunk: int = 0) -> torch.Tensor:
+        """Distance of every row of q (M x C) to its nearest bank row. Matmul form: exportable to ONNX.
+        Queries go in chunks so the distance matrix stays near 1 GB whatever the bank size."""
+        chunk = chunk or max(64, int(2.5e8 // max(1, self.bank.shape[0])))
         b2 = (self.bank ** 2).sum(1)
         out = []
         for i in range(0, q.shape[0], chunk):
@@ -91,7 +94,7 @@ class KnnModel(nn.Module):
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         f = self.features(x)
         n, c, h, w = f.shape
-        d = self.nearest(f.permute(0, 2, 3, 1).reshape(-1, c), chunk=h * w * n if torch.onnx.is_in_onnx_export() else 4096)
+        d = self.nearest(f.permute(0, 2, 3, 1).reshape(-1, c), chunk=h * w * n if torch.onnx.is_in_onnx_export() else 0)
         amap = F.interpolate(d.reshape(n, 1, h, w), size=x.shape[-2:], mode="bilinear", align_corners=False)
         pad = self.blur.shape[-1] // 2
         amap = F.conv2d(F.pad(amap, (pad, pad, pad, pad), mode="reflect"), self.blur)[:, 0]

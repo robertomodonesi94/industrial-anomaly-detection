@@ -1,0 +1,58 @@
+{
+ "params": {
+  "category": "capsules",
+  "method": "knn",
+  "backbone": "dinov2_s",
+  "input_hw": "280x448",
+  "image_size": 448,
+  "n_train": 542,
+  "coreset_ratio": 0.1,
+  "memory_bank": 34688,
+  "device": "cuda",
+  "gpu": "Tesla T4"
+ },
+ "val": {
+  "image_auroc": 0.9153333333333332,
+  "pixel_auroc": 0.9920768101762073,
+  "line": {
+   "t_accept": 17.836971282958984,
+   "t_reject": 25.687833786010746,
+   "missed_defects": 0,
+   "defects": 50,
+   "good_rejected": 0,
+   "good": 30,
+   "review_defects": 28,
+   "review_good": 24,
+   "review_rate": 0.65,
+   "good_accepted_auto": 6
+  }
+ },
+ "test": {
+  "image_auroc": 0.9513333333333334,
+  "pixel_auroc": 0.9791814492337914,
+  "threshold": 21.48719596862793,
+  "f1": 0.92,
+  "missed_defects": 4,
+  "defects": 50,
+  "good_rejected": 4,
+  "good": 30,
+  "miss_rate": 0.08,
+  "false_reject_rate": 0.13333333333333333,
+  "line": {
+   "t_accept": 17.836971282958984,
+   "t_reject": 25.687833786010746,
+   "missed_defects": 1,
+   "defects": 50,
+   "good_rejected": 1,
+   "good": 30,
+   "review_defects": 19,
+   "review_good": 22,
+   "review_rate": 0.5125,
+   "good_accepted_auto": 7
+  }
+ },
+ "fit_seconds": 141.2,
+ "predict_ms_per_image": 39.4,
+ "cpu": "x86_64, 4 threads",
+ "commit": ""
+}

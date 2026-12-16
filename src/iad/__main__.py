@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--max-train", type=int, default=0, help="only the first N training images (quick checks)")
     r.add_argument("--size", type=int, default=256, help="input side in pixels (images are resized to size x size)")
     r.add_argument("--tag", default="", help="suffix of the result and model names, for variants")
-    r.add_argument("--backbone", default="wrn50", choices=["wrn50", "dinov2_s", "dinov2_b"], help="knn only")
+    r.add_argument("--backbone", default="wrn50", choices=["wrn50", "dinov2_s", "dinov2_b", "dinov2_l"], help="knn only")
     r.add_argument("--long-side", type=int, default=672, help="knn only: long side in pixels, aspect ratio kept")
     r.add_argument("--device", default="", help="knn only: cuda or cpu (default: cuda if available)")
     r.add_argument("--batch-size", type=int, default=8)
