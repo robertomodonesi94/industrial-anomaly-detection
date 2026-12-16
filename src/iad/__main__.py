@@ -43,6 +43,13 @@ def main(argv: list[str] | None = None) -> None:
     cv.add_argument("--k", type=int, action="append", help="folds (default: 2 and 5)")
     cv.add_argument("--repeats", type=int, default=50)
     cv.add_argument("--out", default="results")
+    po = sub.add_parser("position", help="pcb1 investigation: position-aware scores from saved maps, cross-validated")
+    po.add_argument("--name", action="append", required=True, help="knn model name, e.g. pcb1-knn-dinov2_b-672")
+    po.add_argument("--dump", action="store_true", help="compute the val/test maps first (needs the model and the data)")
+    po.add_argument("--device", default="")
+    po.add_argument("--k", type=int, default=5)
+    po.add_argument("--repeats", type=int, default=50)
+    po.add_argument("--out", default="results")
     args = ap.parse_args(argv)
 
     if args.cmd == "extract":
@@ -80,6 +87,19 @@ def main(argv: list[str] | None = None) -> None:
                       f"missed {f['missed_rate']:.3f} [{f['missed_rate_p05']:.3f}-{f['missed_rate_p95']:.3f}], "
                       f"good rejected {f['good_rejected_rate']:.3f}, review {f['review_rate']:.3f}")
 
+    elif args.cmd == "position":
+        from .position import VARIANTS, cross_validate_variant, dump_maps, pool_maps
+        for name in args.name:
+            path = Path(args.out) / f".{name}-maps.npz"
+            if args.dump or not path.exists():
+                dump_maps(args.root, name, out_dir=args.out, device=args.device)
+            labels, maps = pool_maps(path)
+            res = {"name": name, "variants": [cross_validate_variant(labels, maps, v, args.k, args.repeats) for v in VARIANTS]}
+            (Path(args.out) / f"position-{name}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+            for v in res["variants"]:
+                print(f"{name} {v['variant']:8} missed {v['missed_rate']:.3f} [{v['missed_rate_p05']:.3f}-"
+                      f"{v['missed_rate_p95']:.3f}], good rejected {v['good_rejected_rate']:.3f}, review {v['review_rate']:.3f} "
+                      f"[{v['review_rate_p05']:.3f}-{v['review_rate_p95']:.3f}]")
 
 if __name__ == "__main__":
     main()

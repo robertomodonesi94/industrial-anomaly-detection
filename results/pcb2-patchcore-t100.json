@@ -1,0 +1,57 @@
+{
+ "params": {
+  "category": "pcb2",
+  "method": "patchcore",
+  "image_size": 256,
+  "n_train": 100,
+  "backbone": "wide_resnet50_2",
+  "layers": "layer2,layer3",
+  "coreset_ratio": 0.01,
+  "memory_bank": 1024,
+  "num_neighbors": 9
+ },
+ "val": {
+  "image_auroc": 0.8624,
+  "pixel_auroc": 0.9805871608148429,
+  "line": {
+   "t_accept": 34.14323806762695,
+   "t_reject": 55.30938720703126,
+   "missed_defects": 0,
+   "defects": 50,
+   "good_rejected": 0,
+   "good": 50,
+   "review_defects": 44,
+   "review_good": 37,
+   "review_rate": 0.81,
+   "good_accepted_auto": 13
+  }
+ },
+ "test": {
+  "image_auroc": 0.882,
+  "pixel_auroc": 0.9611115991865646,
+  "threshold": 37.479957580566406,
+  "f1": 0.8,
+  "missed_defects": 12,
+  "defects": 50,
+  "good_rejected": 7,
+  "good": 50,
+  "miss_rate": 0.24,
+  "false_reject_rate": 0.14,
+  "line": {
+   "t_accept": 34.14323806762695,
+   "t_reject": 55.30938720703126,
+   "missed_defects": 0,
+   "defects": 50,
+   "good_rejected": 1,
+   "good": 50,
+   "review_defects": 45,
+   "review_good": 37,
+   "review_rate": 0.82,
+   "good_accepted_auto": 12
+  }
+ },
+ "fit_seconds": 67.4,
+ "predict_ms_per_image": 130.0,
+ "cpu": "x86_64, 4 threads",
+ "commit": "329ef9c"
+}

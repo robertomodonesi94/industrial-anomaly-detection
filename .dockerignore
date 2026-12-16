@@ -6,3 +6,4 @@ results/
 **/__pycache__/
 models/*.pt
 models/*-fp32.onnx
+models/*-allconv*.onnx

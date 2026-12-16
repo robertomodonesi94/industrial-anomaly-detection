@@ -112,3 +112,20 @@ def test_v2_demo_zone_and_overlay():
     assert [zone(s, 1.0, 2.0) for s in (0.5, 1.0, 1.9, 2.0)] == ["accept", "review", "review", "reject"]
     img = overlay(np.zeros((8, 10, 3), np.float32), np.arange(80, dtype=np.float32).reshape(8, 10), 100.0)
     assert img.shape == (8, 10, 3) and img.dtype == np.uint8
+
+
+def test_position_scores_remove_a_spot_that_is_hot_on_every_good_part():
+    import numpy as np
+
+    from iad.position import cross_validate_variant, score
+    rng = np.random.default_rng(0)
+    n = 60
+    maps = rng.normal(1.0, 0.05, (2 * n, 32, 32)).astype(np.float32)
+    maps[:, 4:8, 4:8] += rng.uniform(1.0, 3.0, (2 * n, 1, 1))     # a place that is always warm (e.g. a connector)
+    labels = np.r_[np.zeros(n, int), np.ones(n, int)]
+    maps[n:, 20:23, 20:23] += 1.5                                   # defects: a smaller bump somewhere else
+    assert score(maps[:2], "max").shape == (2,)
+    plain = cross_validate_variant(labels, maps, "max", k=5, repeats=5)
+    pos = cross_validate_variant(labels, maps, "pos_mean", k=5, repeats=5)
+    assert pos["review_rate"] < plain["review_rate"]
+    assert pos["missed_rate"] <= plain["missed_rate"] + 0.02

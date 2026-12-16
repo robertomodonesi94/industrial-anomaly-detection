@@ -1,0 +1,21 @@
+{
+ "category": "pcb1",
+ "fp32": {
+  "image_auroc": 0.9404,
+  "defect_peak_median": 40.17,
+  "good_peak_median": 31.23,
+  "defect_maps_at_the_same_max": 1
+ },
+ "int8_backbone_only": {
+  "image_auroc": 0.92,
+  "defect_peak_median": 40.23,
+  "good_peak_median": 33.0,
+  "defect_maps_at_the_same_max": 1
+ },
+ "int8_all_conv": {
+  "image_auroc": 0.92,
+  "defect_peak_median": 30.95,
+  "good_peak_median": 30.95,
+  "defect_maps_at_the_same_max": 50
+ }
+}
