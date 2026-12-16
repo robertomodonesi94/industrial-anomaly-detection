@@ -1,0 +1,37 @@
+{
+ "name": "capsules-knn-dinov2_b-672",
+ "folds": [
+  {
+   "k": 2,
+   "repeats": 50,
+   "defects": 100,
+   "good": 60,
+   "calibration_defects": 50,
+   "missed_rate": 0.0184,
+   "good_rejected_rate": 0.03166666666666667,
+   "review_rate": 0.212625,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.05549999999999997,
+   "good_rejected_rate_p05": 0.016666666666666666,
+   "good_rejected_rate_p95": 0.07583333333333328,
+   "review_rate_p05": 0.16875,
+   "review_rate_p95": 0.2534375
+  },
+  {
+   "k": 5,
+   "repeats": 50,
+   "defects": 100,
+   "good": 60,
+   "calibration_defects": 80,
+   "missed_rate": 0.012,
+   "good_rejected_rate": 0.02033333333333333,
+   "review_rate": 0.257125,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.02,
+   "good_rejected_rate_p05": 0.016666666666666666,
+   "good_rejected_rate_p95": 0.03333333333333333,
+   "review_rate_p05": 0.2375,
+   "review_rate_p95": 0.26875
+  }
+ ]
+}

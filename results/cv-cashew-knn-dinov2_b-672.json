@@ -1,0 +1,37 @@
+{
+ "name": "cashew-knn-dinov2_b-672",
+ "folds": [
+  {
+   "k": 2,
+   "repeats": 50,
+   "defects": 100,
+   "good": 50,
+   "calibration_defects": 50,
+   "missed_rate": 0.0146,
+   "good_rejected_rate": 0.036,
+   "review_rate": 0.1372,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.03549999999999997,
+   "good_rejected_rate_p05": 0.02,
+   "good_rejected_rate_p95": 0.08,
+   "review_rate_p05": 0.1,
+   "review_rate_p95": 0.16
+  },
+  {
+   "k": 5,
+   "repeats": 50,
+   "defects": 100,
+   "good": 50,
+   "calibration_defects": 80,
+   "missed_rate": 0.012,
+   "good_rejected_rate": 0.0244,
+   "review_rate": 0.16413333333333333,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.02,
+   "good_rejected_rate_p05": 0.02,
+   "good_rejected_rate_p95": 0.04,
+   "review_rate_p05": 0.14,
+   "review_rate_p95": 0.18
+  }
+ ]
+}

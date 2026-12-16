@@ -1,0 +1,37 @@
+{
+ "name": "pcb1-knn-dinov2_b-672",
+ "folds": [
+  {
+   "k": 2,
+   "repeats": 50,
+   "defects": 100,
+   "good": 100,
+   "calibration_defects": 50,
+   "missed_rate": 0.0196,
+   "good_rejected_rate": 0.0188,
+   "review_rate": 0.3557,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.04,
+   "good_rejected_rate_p05": 0.01,
+   "good_rejected_rate_p95": 0.04,
+   "review_rate_p05": 0.315,
+   "review_rate_p95": 0.39275
+  },
+  {
+   "k": 5,
+   "repeats": 50,
+   "defects": 100,
+   "good": 100,
+   "calibration_defects": 80,
+   "missed_rate": 0.0116,
+   "good_rejected_rate": 0.012,
+   "review_rate": 0.457,
+   "missed_rate_p05": 0.01,
+   "missed_rate_p95": 0.02,
+   "good_rejected_rate_p05": 0.01,
+   "good_rejected_rate_p95": 0.02,
+   "review_rate_p05": 0.43225,
+   "review_rate_p95": 0.48274999999999996
+  }
+ ]
+}

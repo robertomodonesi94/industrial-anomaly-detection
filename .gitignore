@@ -3,6 +3,7 @@ models/
 mlruns/
 mlflow.db
 results/.*.npz
+!results/.*-knn-*-scores.npz
 __pycache__/
 *.egg-info/
 .venv/

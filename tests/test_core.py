@@ -93,3 +93,15 @@ def test_input_shape_keeps_aspect_and_multiples():
     from iad.knn import input_shape
     h, w = input_shape(1070, 1404, 672)
     assert w == 672 and h % 56 == 0 and abs(h / w - 1070 / 1404) < 0.06
+
+
+def test_cross_validation_of_the_line_policy():
+    from iad.cv import cross_validate, folds
+    rng = np.random.default_rng(0)
+    labels = np.r_[np.zeros(60, int), np.ones(100, int)]
+    f = folds(labels, 5, 0)
+    assert all((f[labels == 1] == i).sum() == 20 for i in range(5))
+    separated = cross_validate(labels, np.r_[rng.normal(0, 1, 60), rng.normal(10, 1, 100)], k=5, repeats=3)
+    assert separated["missed_rate"] == 0 and separated["good_rejected_rate"] == 0 and separated["review_rate"] == 0
+    noisy = cross_validate(labels, np.r_[rng.normal(0, 1, 60), rng.normal(1.5, 1, 100)], k=2, repeats=5)
+    assert 0 < noisy["review_rate"] < 1 and noisy["missed_rate"] < 0.1

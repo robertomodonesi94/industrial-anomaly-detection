@@ -38,6 +38,11 @@ def main(argv: list[str] | None = None) -> None:
     d.add_argument("--out", default="build/space")
     rp = sub.add_parser("report", help="print the README result tables from results/*.json")
     rp.add_argument("--out", default="results")
+    cv = sub.add_parser("cv", help="repeated cross-validation of the line policy on val+test scores of a run")
+    cv.add_argument("--name", action="append", required=True, help="result name, e.g. pcb1-knn-dinov2_b-672")
+    cv.add_argument("--k", type=int, action="append", help="folds (default: 2 and 5)")
+    cv.add_argument("--repeats", type=int, default=50)
+    cv.add_argument("--out", default="results")
     args = ap.parse_args(argv)
 
     if args.cmd == "extract":
@@ -64,6 +69,16 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "report":
         from .report import tables
         print(tables(args.out), end="")
+    elif args.cmd == "cv":
+        from .cv import cross_validate, pool
+        for name in args.name:
+            labels, scores = pool(Path(args.out) / f".{name}-scores.npz")
+            res = {"name": name, "folds": [cross_validate(labels, scores, k, args.repeats) for k in args.k or [2, 5]]}
+            (Path(args.out) / f"cv-{name}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+            for f in res["folds"]:
+                print(f"{name} k={f['k']} ({f['calibration_defects']} calibration defects): "
+                      f"missed {f['missed_rate']:.3f} [{f['missed_rate_p05']:.3f}-{f['missed_rate_p95']:.3f}], "
+                      f"good rejected {f['good_rejected_rate']:.3f}, review {f['review_rate']:.3f}")
 
 
 if __name__ == "__main__":
